@@ -137,12 +137,15 @@
 
   /* left/right cells rotated */
   .cell-left, .cell-right {
-    flex-direction: row;
+    flex-direction: column;
     writing-mode: vertical-lr;
     align-items: center;
     justify-content: flex-start;
   }
-  .cell-left { writing-mode: vertical-rl; transform: rotate(180deg); }
+  /* column-reverse reverses the right-to-left block axis of vertical-rl into
+     left-to-right, so the color bar lands on the left before rotation and on
+     the interior (right/center-facing) edge after rotate(180deg). */
+  .cell-left { writing-mode: vertical-rl; transform: rotate(180deg); flex-direction: column-reverse; }
   .cell-right { writing-mode: vertical-lr; }
 
   .cell-left .color-bar, .cell-right .color-bar { height: 100%; width: 14px; }
@@ -654,6 +657,12 @@
       <button class="num-btn" onclick="setNumPlayers(4)">4</button>
     </div>
     <div class="player-setup" id="playerSetup"></div>
+    <div style="margin:0 0 16px;text-align:left">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;color:#aaa;font-family:'Oswald',sans-serif;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em">
+        <input type="checkbox" id="landOnGoToggle" style="width:16px;height:16px;accent-color:var(--gold)">
+        Award $200 for landing on GO (house rule)
+      </label>
+    </div>
     <button class="start-btn" onclick="startGame()">Roll the Dice &amp; Start!</button>
   </div>
 </div>
@@ -685,6 +694,19 @@
     <table class="rent-table" id="modalRentTable"></table>
     <div class="modal-owner" id="modalOwner"></div>
     <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+
+<!-- JAIL CHOICE MODAL -->
+<div class="modal-overlay" id="jailModalOverlay" style="display:none">
+  <div class="modal" style="text-align:center">
+    <div class="modal-color-bar" style="background:#f87171"></div>
+    <div class="modal-title" style="font-size:1.1rem">⛓ You Are In Jail</div>
+    <div class="modal-price" id="jailModalMsg" style="margin-bottom:16px"></div>
+    <div class="modal-btns" style="justify-content:center;gap:10px">
+      <button class="btn btn-sell" onclick="payJailBail()">Pay $50 Bail</button>
+      <button class="btn btn-build" onclick="rollForDoubles()">Roll for Doubles</button>
+    </div>
   </div>
 </div>
 
@@ -752,6 +774,10 @@ let spaces = JSON.parse(JSON.stringify(SPACES)); // mutable copy
 let pendingSpace = null;
 let jailFreeCards = [];
 let turnNumber = 0; // track overall turn count to suppress GO pay on first lap
+let doublesCount = 0;         // consecutive doubles rolled this turn
+let landOnGoAward = false;    // house rule: extra $200 for landing exactly on GO
+let jailPayAction = false;    // player chose to pay bail before this roll
+let escapedJailViaDoubles = false; // escaped jail by rolling doubles (no bonus turn)
 
 function setNumPlayers(n) {
   numPlayers = n;
@@ -787,6 +813,10 @@ function startGame() {
   currentPlayer = 0;
   hasRolled = false;
   turnNumber = 0;
+  doublesCount = 0;
+  jailPayAction = false;
+  escapedJailViaDoubles = false;
+  landOnGoAward = document.getElementById('landOnGoToggle').checked;
   document.getElementById('setupOverlay').style.display = 'none';
   document.getElementById('gameLayout').style.display = 'flex';
   buildBoard();
@@ -938,17 +968,60 @@ function rollDice() {
   const p = players[currentPlayer];
   if (p.bankrupt) { endTurn(); return; }
 
-  // Clear previous highlight
+  if (p.inJail) {
+    if (p.jailTurns >= 2) {
+      // Turn 3: must pay $50 and roll
+      p.money -= 50;
+      p.inJail = false; p.jailTurns = 0;
+      jailPayAction = true;
+      log(`${p.name} paid $50 bail (turn 3 — forced).`, 'bad');
+      renderPlayers();
+      _startRoll(p);
+    } else {
+      // Turns 1 & 2: offer choice via modal
+      showJailChoiceModal(p);
+    }
+    return;
+  }
+
+  jailPayAction = false;
+  _startRoll(p);
+}
+
+function showJailChoiceModal(p) {
+  const turn = p.jailTurns + 1;
+  document.getElementById('jailModalMsg').textContent =
+    `${p.name} — turn ${turn} of 3 in jail. Pay $50 to roll freely, or try for doubles.`;
+  document.getElementById('jailModalOverlay').style.display = 'flex';
+}
+
+function payJailBail() {
+  const p = players[currentPlayer];
+  if (p.money < 50) { log(`${p.name} can't afford $50 bail!`, 'bad'); return; }
+  p.money -= 50;
+  p.inJail = false; p.jailTurns = 0;
+  jailPayAction = true;
+  log(`${p.name} paid $50 bail.`, 'good');
+  document.getElementById('jailModalOverlay').style.display = 'none';
+  renderPlayers();
+  _startRoll(p);
+}
+
+function rollForDoubles() {
+  jailPayAction = false;
+  document.getElementById('jailModalOverlay').style.display = 'none';
+  _startRoll(players[currentPlayer]);
+}
+
+function _startRoll(p) {
   document.querySelectorAll('.cell.landed, .cell-corner.landed').forEach(el => el.classList.remove('landed'));
 
   const d1 = Math.floor(Math.random()*6)+1;
   const d2 = Math.floor(Math.random()*6)+1;
 
-  // Animate dice shake then reveal result
   const die1El = document.getElementById('die1');
   const die2El = document.getElementById('die2');
 
-  // Show rolling faces rapidly
   const rollInterval = setInterval(() => {
     die1El.textContent = DICE_FACES[Math.floor(Math.random()*6)];
     die2El.textContent = DICE_FACES[Math.floor(Math.random()*6)];
@@ -966,29 +1039,40 @@ function rollDice() {
     die1El.classList.add('flash');
     die2El.classList.add('flash');
     setTimeout(() => { die1El.classList.remove('flash'); die2El.classList.remove('flash'); }, 1000);
-
     _finishRoll(p, d1, d2);
   }, 560);
 }
 
 function _finishRoll(p, d1, d2) {
   const doubles = d1 === d2;
+  escapedJailViaDoubles = false;
 
-  if (p.inJail) {
+  // 1.1 — jail: handle "roll for doubles" attempt (jailPayAction=false means they rolled, not paid)
+  if (p.inJail && !jailPayAction) {
     if (doubles) {
       p.inJail = false; p.jailTurns = 0;
+      escapedJailViaDoubles = true;
       log(`${p.name} rolled doubles and got out of jail!`, 'good');
+      // fall through to normal movement; no bonus turn (handled at end)
     } else {
       p.jailTurns++;
-      if (p.jailTurns >= 3) {
-        p.money -= 50; p.inJail = false; p.jailTurns = 0;
-        log(`${p.name} paid $50 to get out of jail.`, 'bad');
-      } else {
-        log(`${p.name} is still in jail (turn ${p.jailTurns}).`);
-        hasRolled = true;
-        renderPlayers();
-        return;
-      }
+      hasRolled = true;
+      log(`${p.name} failed to roll doubles in jail (turn ${p.jailTurns}).`);
+      renderPlayers();
+      return;
+    }
+  }
+
+  // 1.2 — three consecutive doubles → go to jail, end turn immediately
+  if (doubles && !escapedJailViaDoubles) {
+    doublesCount++;
+    if (doublesCount >= 3) {
+      p.position = 10; p.inJail = true; p.jailTurns = 0;
+      hasRolled = true; doublesCount = 0;
+      log(`${p.name} rolled doubles 3 times in a row! Goes directly to Jail!`, 'bad');
+      updateTokensOnBoard(); highlightLandedCell(10); renderPlayers();
+      setTimeout(() => endTurn(), 1200);
+      return;
     }
   }
 
@@ -996,15 +1080,21 @@ function _finishRoll(p, d1, d2) {
   const oldPos = p.position;
   p.position = (p.position + total) % 40;
 
-  // Passed or landed on GO — only pay $200 if not on their very first move
-  const passedGo = p.position < oldPos || (oldPos + total >= 40 && oldPos !== 0);
-  if (passedGo && turnNumber >= numPlayers) {
+  // 1.4 — GO payment: fix double-pay bug; apply landOnGoAward toggle
+  const landedOnGo = p.position === 0;
+  const wrappedAround = (oldPos + total) >= 40;
+  if (wrappedAround && turnNumber >= numPlayers) {
     p.money += 200;
-    log(`${p.name} passed GO! Collected $200.`, 'good');
-  }
-  if (p.position === 0 && turnNumber >= numPlayers) {
-    p.money += 200;
-    log(`${p.name} landed on GO! Collected $200.`, 'good');
+    if (landedOnGo) {
+      log(`${p.name} landed on GO! Collected $200.`, 'good');
+      // 1.4 house rule: extra $200 for landing exactly on GO
+      if (landOnGoAward) {
+        p.money += 200;
+        log(`${p.name} GO landing bonus! +$200.`, 'good');
+      }
+    } else {
+      log(`${p.name} passed GO! Collected $200.`, 'good');
+    }
   }
 
   log(`${p.name} rolled ${d1}+${d2}=${total}, moved to ${SPACES[p.position].name}.`);
@@ -1013,7 +1103,9 @@ function _finishRoll(p, d1, d2) {
   highlightLandedCell(p.position);
   landOnSpace(p, SPACES[p.position]);
   renderPlayers();
-  if (doubles && !p.inJail) {
+
+  // Extra roll for doubles — but not when the player just escaped jail via doubles (1.1)
+  if (doubles && !p.inJail && !escapedJailViaDoubles) {
     log(`${p.name} rolled doubles! Roll again.`, 'highlight');
     hasRolled = false;
   }
@@ -1032,8 +1124,14 @@ function highlightLandedCell(spaceId) {
 function landOnSpace(p, space) {
   if (space.type === 'gotojail') {
     p.position = 10; p.inJail = true; p.jailTurns = 0;
+    doublesCount = 0;
     log(`${p.name} is sent to Jail!`, 'bad');
+    hasRolled = true;
     updateTokensOnBoard();
+    highlightLandedCell(10);
+    renderPlayers();
+    // 1.3 — going to jail ends the turn immediately
+    setTimeout(() => endTurn(), 1200);
     return;
   }
   if (space.type === 'tax') {
@@ -1294,6 +1392,9 @@ function endTurn() {
   if (!hasRolled) { log('Roll dice first!', 'bad'); return; }
   hasRolled = false;
   pendingSpace = null;
+  doublesCount = 0;
+  jailPayAction = false;
+  escapedJailViaDoubles = false;
   turnNumber++;
   // Clear landed highlight
   document.querySelectorAll('.cell.landed, .cell-corner.landed').forEach(el => el.classList.remove('landed'));
