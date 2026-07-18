@@ -72,36 +72,38 @@ Also fixed in this phase: left/right board column CSS (`flex-direction: column /
 
 ---
 
-### Phase 2 — Housing Rules & Limits
+### ✅ Phase 2 — Housing Rules & Limits  *(COMPLETE)*
 
-**Entry point:** Open `monopoly.html`, search for `buildHouse(id)` — all housing logic lives there and in `openSpaceModal`. Also see `ownsFullGroup()` and `GROUP_SIZES`.
+All items shipped. Summary of what was built:
 
-| ID | Feature |
-|----|---------|
-| 2.1 | Even building — all properties in a color group must reach N houses before any can reach N+1 |
-| 2.2 | Hotels require all 4 houses on **every** property in the group first |
-| 2.3 | Global house bank: 32 houses total; block purchase when depleted |
-| 2.4 | Global hotel bank: 12 hotels total; block purchase when depleted |
-| 2.5 | "Build Evenly" button — one click purchases 1 house on every property in the group (show total cost before confirming) |
-| 2.6 | Selling a property requires selling all houses on that color group first |
-| 2.7 | Properties with houses are eligible for trade; receiving player inherits the houses |
+| ID | Feature | Notes |
+|----|---------|-------|
+| 2.1 ✅ | Even building — all properties must reach N before any reach N+1 | `buildHouse()` checks every sibling has `>= currentHouses`; button disabled in modal with tooltip |
+| 2.2 ✅ | Hotels require all 4 houses on every group property first | Covered by 2.1 even-build check (building hotel = house #5 requires all siblings at 4) |
+| 2.3 ✅ | Global house bank: 32 houses total | `housesInBank` decrements on build, increments on sell/hotel-upgrade; blocks at 0 |
+| 2.4 ✅ | Global hotel bank: 12 hotels total | `hotelsInBank` decrements on hotel build, increments on hotel sell; 4 houses return to bank on hotel build |
+| 2.5 ✅ | "Build Evenly" button — 1 house on every property at the minimum level | `buildEvenly(group)` / purple ⚖️ button in modal; `confirm()` shows total cost |
+| 2.6 ✅ | Selling a property blocked if any group property has houses | `sellProperty()` guard + "Sell Property" button disabled in modal; new `sellHouse()` function added |
+| 2.7 ✅ | Properties with houses eligible for trade; houses transfer with property | Houses stored on `space` object (not player) — naturally transfer in any ownership change |
 
-**Key state to add:** `let housesInBank = 32; let hotelsInBank = 12;` at the top of the script section.
+New functions: `sellHouse(id)`, `buildEvenly(group)`. New state: `housesInBank`, `hotelsInBank`.
 
 ---
 
-### Phase 3 — Trade & Auction
+### ✅ Phase 3 — Trade & Auction  *(COMPLETE)*
 
-**Entry point:** The trade modal HTML and `openTradeModal()` / `makeTrade()` functions. Also search for `pendingSpace` for the buy-or-pass flow.
+All items shipped. Summary of what was built:
 
-| ID | Feature |
-|----|---------|
-| 3.1 | Trade requires approval from both players — receiving player sees the offer and must Accept or Reject before anything transfers |
-| 3.2 | Auction triggered when a player **declines** to buy a property or **cannot afford** it |
-| 3.3 | Open auction: no minimum bid; each non-bankrupt player can pass or raise; highest bidder wins |
-| 3.4 | Any player may pass on an auction (including the player who triggered it) |
+| ID | Feature | Notes |
+|----|---------|-------|
+| 3.1 ✅ | Two-player trade approval — receiving player must Accept or Reject | `proposeTrade()` stores `pendingTrade`; trade offer modal shows summary; `acceptTrade()` / `rejectTrade()` |
+| 3.2 ✅ | Auction triggered on decline or can't-afford | Buy button gated on `pendingSpace !== null`; "🔨 Auction" button always shown when landing on unowned; can't-afford shows error text |
+| 3.3 ✅ | Open auction — rotate all non-bankrupt players, pass or raise, highest bidder wins | `startAuction()` / `placeBid()` / `advanceAuction()` / `endAuction()`; last bidder standing wins at their bid |
+| 3.4 ✅ | Any player may pass (including landing player) | `passAuction()` adds to `auction.passed` set; landing player goes first in rotation |
 
-**Note:** Currently, clicking any unowned property opens a buy modal even if it is not the active player's turn and even if the player did not just land on it. Enforce that purchase is only offered immediately after `landOnSpace` triggers — `pendingSpace` already tracks this; just gate the Buy button on `pendingSpace !== null`.
+Also fixed: Buy button no longer appears when browsing unowned properties mid-turn (gated on `pendingSpace`). Backdrop click blocked when a purchase decision is pending.
+
+New functions: `openTradeModal`, `closeTradeModal`, `populateTradeProps`, `proposeTrade`, `acceptTrade`, `rejectTrade`, `startAuction`, `renderAuction`, `placeBid`, `passAuction`, `advanceAuction`, `endAuction`. New state: `pendingTrade`, `auction`.
 
 ---
 

@@ -626,7 +626,7 @@
   }
 
   @media (max-width: 900px) {
-    .board { 
+    .board {
       grid-template-columns: 60px repeat(9, 40px) 60px;
       grid-template-rows: 60px repeat(9, 40px) 60px;
     }
@@ -638,6 +638,151 @@
     .board-center-title { font-size: 1.6rem; }
     .die { width: 36px; height: 36px; font-size: 1.3rem; }
   }
+
+  /* 4.3 Disabled button states */
+  .roll-btn.btn-disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .end-turn-btn { background: #555; }
+  .end-turn-btn:hover { background: #444; transform: translateY(-1px); }
+  .end-turn-btn:active { transform: translateY(0); }
+
+  /* 4.5 Active token glow */
+  @keyframes tokenPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(255,220,0,0.9), 0 0 8px 3px rgba(255,200,0,0.5); }
+    50% { box-shadow: 0 0 0 3px rgba(255,220,0,1), 0 0 18px 7px rgba(255,200,0,0.8); }
+  }
+  .token.active-token { animation: tokenPulse 1.2s ease-in-out infinite; z-index: 10; }
+
+  /* 4.7 Doubles banner */
+  @keyframes doublesFade {
+    0% { opacity: 0; transform: scale(0.85); }
+    15% { opacity: 1; transform: scale(1); }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .doubles-banner {
+    background: rgba(201,168,76,0.92);
+    color: #1a1a1a;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 5px 14px;
+    border-radius: 4px;
+    pointer-events: none;
+    animation: doublesFade 2s ease forwards;
+  }
+
+  /* 4.8 Money flash */
+  @keyframes moneyFloat {
+    0% { opacity: 0; transform: translateX(-50%) translateY(0); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+    70% { opacity: 1; transform: translateX(-50%) translateY(-18px); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-32px); }
+  }
+  .money-flash {
+    position: fixed;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    pointer-events: none;
+    z-index: 1000;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    animation: moneyFloat 1.5s ease forwards;
+    transform: translateX(-50%);
+  }
+
+  /* 4.9 Card reveal */
+  @keyframes cardIn {
+    from { opacity: 0; transform: scale(0.8) rotateY(60deg); }
+    to { opacity: 1; transform: scale(1) rotateY(0deg); }
+  }
+  .card-reveal {
+    position: absolute;
+    inset: 8px;
+    background: #fffef5;
+    border: 3px solid var(--gold);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 5;
+    animation: cardIn 0.35s ease forwards;
+    perspective: 600px;
+  }
+  .card-reveal-type {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #333;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .card-reveal-text {
+    font-family: 'Lato', sans-serif;
+    font-size: 0.82rem;
+    text-align: center;
+    color: #555;
+    max-width: 160px;
+    line-height: 1.55;
+    padding: 0 8px;
+  }
+
+  /* 4.11 All properties owned banner */
+  .all-owned-banner {
+    background: rgba(31,178,90,0.12);
+    border: 1px solid rgba(31,178,90,0.35);
+    color: #1fb25a;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  /* 4.12 Mortgage overlay on board cells */
+  .mort-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(239,68,68,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .mort-overlay span {
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.38rem;
+    font-weight: 900;
+    color: #dc2626;
+    letter-spacing: 0.04em;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    background: rgba(255,255,255,0.72);
+    padding: 1px 2px;
+    border-radius: 1px;
+  }
+
+  /* 4.14 Owned property list in sidebar */
+  .prop-list-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 0.68rem;
+    color: #ddd;
+    transition: background 0.1s;
+  }
+  .prop-list-item:hover { background: rgba(255,255,255,0.1); }
+  .prop-list-item.mortgaged { opacity: 0.5; text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -710,13 +855,110 @@
   </div>
 </div>
 
+<!-- TRADE MODAL -->
+<div class="modal-overlay" id="tradeModalOverlay" style="display:none">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-color-bar" style="background:#3b82f6"></div>
+    <div class="modal-title" style="font-size:1.1rem">🤝 Propose Trade</div>
+    <div style="margin-bottom:12px;font-size:0.85rem;color:#555">
+      Trade with:
+      <select id="tradeTargetSelect" onchange="populateTradeProps()" style="margin-left:8px;font-family:'Lato',sans-serif;padding:4px 8px;border-radius:4px;border:1px solid #ccc"></select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div>
+        <div style="font-weight:700;font-size:0.78rem;margin-bottom:6px;color:#3b82f6;text-transform:uppercase;letter-spacing:0.05em">You Offer</div>
+        <div id="tradeOfferProps" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto"></div>
+        <div style="margin-top:8px;font-size:0.78rem;color:#555">Cash: $<input type="number" id="tradeOfferCash" min="0" value="0" style="width:70px;padding:3px 6px;border:1px solid #ccc;border-radius:4px;font-family:'Lato',sans-serif"></div>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:0.78rem;margin-bottom:6px;color:#f59e0b;text-transform:uppercase;letter-spacing:0.05em">You Request</div>
+        <div id="tradeRequestProps" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto"></div>
+        <div style="margin-top:8px;font-size:0.78rem;color:#555">Cash: $<input type="number" id="tradeRequestCash" min="0" value="0" style="width:70px;padding:3px 6px;border:1px solid #ccc;border-radius:4px;font-family:'Lato',sans-serif"></div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-buy" onclick="proposeTrade()">Propose Trade</button>
+      <button class="btn btn-close" onclick="closeTradeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRADE OFFER MODAL -->
+<div class="modal-overlay" id="tradeOfferModalOverlay" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-color-bar" style="background:#3b82f6"></div>
+    <div class="modal-title" id="tradeOfferTitle" style="font-size:1rem;margin-bottom:12px">🤝 Trade Offer</div>
+    <div id="tradeOfferSummary" style="font-size:0.82rem;color:#444;margin-bottom:16px;line-height:1.7;background:#f5f5f5;padding:10px;border-radius:6px"></div>
+    <div class="modal-btns" style="justify-content:center;gap:10px">
+      <button class="btn btn-buy" onclick="acceptTrade()">✅ Accept</button>
+      <button class="btn btn-sell" onclick="rejectTrade()">❌ Reject</button>
+    </div>
+  </div>
+</div>
+
+<!-- BANKRUPTCY RESCUE MODAL -->
+<div class="modal-overlay" id="rescueModalOverlay" style="display:none">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-color-bar" style="background:#ef4444"></div>
+    <div class="modal-title" style="font-size:1.05rem">💸 Bankruptcy Warning</div>
+    <div id="rescueMsg" style="font-size:0.82rem;color:#555;margin-bottom:12px"></div>
+    <div id="rescueActions" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;margin-bottom:14px"></div>
+    <div class="modal-btns">
+      <button class="btn btn-sell" style="background:#dc2626" onclick="declareBankruptcy()">Declare Bankruptcy</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREDITOR UNMORTGAGE MODAL -->
+<div class="modal-overlay" id="creditorUnmortgageOverlay" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-color-bar" style="background:#3b82f6"></div>
+    <div class="modal-title" id="creditorUnmortgageTitle" style="font-size:1rem;margin-bottom:8px"></div>
+    <div style="font-size:0.78rem;color:#666;margin-bottom:12px">You may unmortgage any received properties now at 110% face value.</div>
+    <div id="creditorUnmortgageList" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin-bottom:14px"></div>
+    <button class="btn btn-close" onclick="closeCreditorUnmortgageModal()" style="width:100%">Done</button>
+  </div>
+</div>
+
+<!-- WINNER OVERLAY -->
+<div class="modal-overlay" id="winnerOverlay" style="display:none">
+  <div class="modal" style="text-align:center;max-width:320px">
+    <div class="modal-color-bar" style="background:var(--gold)"></div>
+    <div style="font-size:3rem;margin:10px 0">🏆</div>
+    <div class="modal-title" style="font-size:1.5rem;letter-spacing:0.05em">WINNER!</div>
+    <div id="winnerName" style="font-size:1.6rem;font-weight:700;font-family:'Playfair Display',serif;margin:12px 0;color:var(--dark)"></div>
+    <div style="color:#777;font-size:0.85rem;margin-bottom:20px">Monopoly Champion</div>
+    <button class="btn btn-buy" onclick="window.location.reload()" style="width:100%;font-size:1rem;padding:12px">Play Again</button>
+  </div>
+</div>
+
+<!-- AUCTION MODAL -->
+<div class="modal-overlay" id="auctionModalOverlay" style="display:none">
+  <div class="modal" style="max-width:340px;text-align:center">
+    <div class="modal-color-bar" id="auctionColorBar" style="background:#f59e0b"></div>
+    <div class="modal-title" id="auctionTitle" style="font-size:1.1rem">🔨 Auction</div>
+    <div id="auctionPropertyInfo" style="font-size:0.82rem;color:#777;margin-bottom:6px"></div>
+    <div id="auctionHighBid" style="font-size:1rem;font-weight:700;color:#1fb25a;margin-bottom:8px"></div>
+    <div id="auctionCurrentBidder" style="font-size:0.9rem;font-weight:700;margin-bottom:10px;color:#333"></div>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:14px">
+      <span style="font-size:0.85rem">Bid: $</span>
+      <input type="number" id="auctionBidInput" min="1" value="1" style="width:90px;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:0.9rem;font-family:'Lato',sans-serif">
+    </div>
+    <div class="modal-btns" style="justify-content:center;gap:10px">
+      <button class="btn btn-buy" onclick="placeBid()">🔨 Place Bid</button>
+      <button class="btn btn-close" onclick="passAuction()">Pass</button>
+    </div>
+    <div id="auctionLog" style="margin-top:12px;font-size:0.72rem;color:#777;max-height:80px;overflow-y:auto;text-align:left;background:#f9f9f9;padding:6px;border-radius:4px"></div>
+  </div>
+</div>
+
 <script>
 // ===== BOARD SPACES =====
 const SPACES = [
   // Bottom row right to left (index 0-10)
   { id: 0, name: 'GO', type: 'go', icon: '→' },
   { id: 1, name: 'Mediterranean Ave', type: 'property', color: '#955436', price: 60, rent: [2,10,30,90,160,250], houseCost: 50, group: 'brown' },
-  { id: 2, name: 'Community Chest', type: 'chest', icon: '📦' },
+  { id: 2, name: 'Community Chest', type: 'chest', icon: '💰' },
   { id: 3, name: 'Baltic Ave', type: 'property', color: '#955436', price: 60, rent: [4,20,60,180,320,450], houseCost: 50, group: 'brown' },
   { id: 4, name: 'Income Tax', type: 'tax', icon: '💸', amount: 200 },
   { id: 5, name: 'Reading Railroad', type: 'railroad', color: '#333', price: 200, rent: [25,50,100,200], icon: '🚂' },
@@ -732,7 +974,7 @@ const SPACES = [
   { id: 14, name: 'Virginia Ave', type: 'property', color: '#d93a96', price: 160, rent: [12,60,180,500,700,900], houseCost: 100, group: 'pink' },
   { id: 15, name: 'Pennsylvania Railroad', type: 'railroad', color: '#333', price: 200, rent: [25,50,100,200], icon: '🚂' },
   { id: 16, name: 'St. James Place', type: 'property', color: '#f7941d', price: 180, rent: [14,70,200,550,750,950], houseCost: 100, group: 'orange' },
-  { id: 17, name: 'Community Chest', type: 'chest', icon: '📦' },
+  { id: 17, name: 'Community Chest', type: 'chest', icon: '💰' },
   { id: 18, name: 'Tennessee Ave', type: 'property', color: '#f7941d', price: 180, rent: [14,70,200,550,750,950], houseCost: 100, group: 'orange' },
   { id: 19, name: 'New York Ave', type: 'property', color: '#f7941d', price: 200, rent: [16,80,220,600,800,1000], houseCost: 100, group: 'orange' },
   { id: 20, name: 'Free Parking', type: 'freeparking', icon: '🅿️' },
@@ -750,7 +992,7 @@ const SPACES = [
   // Right column top to bottom (31-40)
   { id: 31, name: 'Pacific Ave', type: 'property', color: '#1fb25a', price: 300, rent: [26,130,390,900,1100,1275], houseCost: 200, group: 'green' },
   { id: 32, name: 'North Carolina Ave', type: 'property', color: '#1fb25a', price: 300, rent: [26,130,390,900,1100,1275], houseCost: 200, group: 'green' },
-  { id: 33, name: 'Community Chest', type: 'chest', icon: '📦' },
+  { id: 33, name: 'Community Chest', type: 'chest', icon: '💰' },
   { id: 34, name: 'Pennsylvania Ave', type: 'property', color: '#1fb25a', price: 320, rent: [28,150,450,1000,1200,1400], houseCost: 200, group: 'green' },
   { id: 35, name: 'Short Line Railroad', type: 'railroad', color: '#333', price: 200, rent: [25,50,100,200], icon: '🚂' },
   { id: 36, name: 'Chance', type: 'chance', icon: '?' },
@@ -778,6 +1020,12 @@ let doublesCount = 0;         // consecutive doubles rolled this turn
 let landOnGoAward = false;    // house rule: extra $200 for landing exactly on GO
 let jailPayAction = false;    // player chose to pay bail before this roll
 let escapedJailViaDoubles = false; // escaped jail by rolling doubles (no bonus turn)
+let housesInBank = 32;
+let hotelsInBank = 12;
+let pendingTrade = null;
+let auction = null;
+let isAnimating = false;
+let pendingBankruptcy = null; // { player, creditorId }
 
 function setNumPlayers(n) {
   numPlayers = n;
@@ -816,12 +1064,15 @@ function startGame() {
   doublesCount = 0;
   jailPayAction = false;
   escapedJailViaDoubles = false;
+  housesInBank = 32;
+  hotelsInBank = 12;
   landOnGoAward = document.getElementById('landOnGoToggle').checked;
   document.getElementById('setupOverlay').style.display = 'none';
   document.getElementById('gameLayout').style.display = 'flex';
   buildBoard();
   renderPlayers();
   renderTurnBanner();
+  updateButtons();
   log(`Game started! ${players.map(p=>p.name).join(', ')} are playing.`, 'highlight');
 }
 
@@ -886,9 +1137,18 @@ function buildBoard() {
         <div class="die" id="die1">🎲</div>
         <div class="die" id="die2">🎲</div>
       </div>
-      <button class="roll-btn" onclick="rollDice()">Roll Dice</button>
+      <div style="display:flex;gap:8px">
+        <button class="roll-btn" id="rollBtn" onclick="rollDice()">Roll Dice</button>
+        <button class="roll-btn end-turn-btn btn-disabled" id="endTurnBtn" onclick="endTurn()">End Turn</button>
+      </div>
     </div>
     <div class="center-info" id="centerInfo">Click Roll Dice on your turn</div>
+    <div id="allOwnedBanner" class="all-owned-banner" style="display:none">🏠 All properties claimed!</div>
+    <div id="doublesBannerContainer"></div>
+    <div class="card-reveal" id="cardReveal" style="display:none">
+      <div class="card-reveal-type" id="cardRevealType"></div>
+      <div class="card-reveal-text" id="cardRevealText"></div>
+    </div>
   `;
   board.appendChild(center);
   updateTokensOnBoard();
@@ -910,7 +1170,7 @@ function createCell(space, dir) {
 const DICE_FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
 
 function cellCornerContent(s) {
-  if (s.type === 'go') return `<div style="font-size:1.3rem">→</div><div class="corner-label">COLLECT<br>$200</div><div style="font-weight:900;font-size:1rem;color:#c00">GO</div>`;
+  if (s.type === 'go') return `<div style="font-size:1.3rem">←</div><div class="corner-label">COLLECT<br>$200</div><div style="font-weight:900;font-size:1rem;color:#c00">GO</div>`;
   if (s.type === 'jail') return `<div style="font-size:1.2rem">⛓</div><div class="corner-label">JAIL<br>Just Visiting</div>`;
   if (s.type === 'freeparking') return `<div style="font-size:1.4rem">🅿️</div><div class="corner-label">FREE<br>PARKING</div>`;
   if (s.type === 'gotojail') return `<div style="font-size:1.4rem">👮</div><div class="corner-label">GO TO<br>JAIL</div>`;
@@ -932,10 +1192,15 @@ function cellContent(space, dir) {
   let iconHtml = space.icon ? `<div class="cell-icon">${space.icon}</div>` : '';
 
   if (space.type === 'property') {
-    return colorBar + nameHtml + priceHtml + `<div class="house-count" id="houses-${space.id}"></div>` + `<div class="owned-dot" id="dot-${space.id}" style="display:none"></div>`;
+    return colorBar + nameHtml + priceHtml +
+      `<div class="house-count" id="houses-${space.id}"></div>` +
+      `<div class="owned-dot" id="dot-${space.id}" style="display:none"></div>` +
+      `<div class="mort-overlay" id="mort-${space.id}" style="display:none"><span>MORT</span></div>`;
   }
   if (space.type === 'railroad' || space.type === 'utility') {
-    return colorBar + iconHtml + nameHtml + priceHtml + `<div class="owned-dot" id="dot-${space.id}" style="display:none"></div>`;
+    return colorBar + iconHtml + nameHtml + priceHtml +
+      `<div class="owned-dot" id="dot-${space.id}" style="display:none"></div>` +
+      `<div class="mort-overlay" id="mort-${space.id}" style="display:none"><span>MORT</span></div>`;
   }
   return iconHtml + nameHtml + priceHtml;
 }
@@ -949,15 +1214,24 @@ function updateTokensOnBoard() {
     if (!cell) return;
     const token = document.createElement('div');
     token.className = 'token';
+    if (p.id === currentPlayer) token.classList.add('active-token');
     token.style.background = p.color;
-    token.style.bottom = (4 + p.id * 16) + 'px';
-    token.style.left = (4 + p.id * 6) + 'px';
     token.title = p.name;
     token.textContent = p.token;
-    // For corners
-    if (cell.classList.contains('cell-corner')) {
-      token.style.fontSize = '0.8rem';
+
+    if (cell.classList.contains('cell-left')) {
+      // writing-mode: vertical-rl + rotate(180deg): physical top→visual bottom, physical right→visual left
+      token.style.top = (4 + p.id * 16) + 'px';
+      token.style.right = (4 + p.id * 6) + 'px';
+    } else if (cell.classList.contains('cell-right')) {
+      // writing-mode: vertical-lr, no transform: physical coords = visual coords
+      token.style.top = (4 + p.id * 16) + 'px';
+      token.style.left = (4 + p.id * 6) + 'px';
+    } else {
+      token.style.bottom = (4 + p.id * 16) + 'px';
+      token.style.left = (4 + p.id * 6) + 'px';
     }
+    if (cell.classList.contains('cell-corner')) token.style.fontSize = '0.8rem';
     cell.appendChild(token);
   });
 }
@@ -1015,6 +1289,8 @@ function rollForDoubles() {
 
 function _startRoll(p) {
   document.querySelectorAll('.cell.landed, .cell-corner.landed').forEach(el => el.classList.remove('landed'));
+  isAnimating = true; // block Roll + End Turn during dice spin (fixes double-click race)
+  updateButtons();
 
   const d1 = Math.floor(Math.random()*6)+1;
   const d2 = Math.floor(Math.random()*6)+1;
@@ -1044,33 +1320,34 @@ function _startRoll(p) {
 }
 
 function _finishRoll(p, d1, d2) {
+  isAnimating = false; // dice spin done; token animation will re-set it if needed
   const doubles = d1 === d2;
   escapedJailViaDoubles = false;
 
-  // 1.1 — jail: handle "roll for doubles" attempt (jailPayAction=false means they rolled, not paid)
+  // 1.1 — jail: handle "roll for doubles" attempt
   if (p.inJail && !jailPayAction) {
     if (doubles) {
       p.inJail = false; p.jailTurns = 0;
       escapedJailViaDoubles = true;
       log(`${p.name} rolled doubles and got out of jail!`, 'good');
-      // fall through to normal movement; no bonus turn (handled at end)
     } else {
       p.jailTurns++;
       hasRolled = true;
       log(`${p.name} failed to roll doubles in jail (turn ${p.jailTurns}).`);
       renderPlayers();
+      updateButtons();
       return;
     }
   }
 
-  // 1.2 — three consecutive doubles → go to jail, end turn immediately
+  // 1.2 — three consecutive doubles → go directly to jail (no movement animation)
   if (doubles && !escapedJailViaDoubles) {
     doublesCount++;
     if (doublesCount >= 3) {
-      p.position = 10; p.inJail = true; p.jailTurns = 0;
       hasRolled = true; doublesCount = 0;
       log(`${p.name} rolled doubles 3 times in a row! Goes directly to Jail!`, 'bad');
-      updateTokensOnBoard(); highlightLandedCell(10); renderPlayers();
+      p.position = 10; p.inJail = true; p.jailTurns = 0;
+      updateTokensOnBoard(); highlightLandedCell(10); renderPlayers(); updateButtons();
       setTimeout(() => endTurn(), 1200);
       return;
     }
@@ -1078,18 +1355,18 @@ function _finishRoll(p, d1, d2) {
 
   const total = d1 + d2;
   const oldPos = p.position;
-  p.position = (p.position + total) % 40;
+  const finalPos = (oldPos + total) % 40;
 
-  // 1.4 — GO payment: fix double-pay bug; apply landOnGoAward toggle
-  const landedOnGo = p.position === 0;
+  // GO payment — calculate before animation, apply now
   const wrappedAround = (oldPos + total) >= 40;
   if (wrappedAround && turnNumber >= numPlayers) {
     p.money += 200;
-    if (landedOnGo) {
+    showMoneyFlash(0, 200);
+    if (finalPos === 0) {
       log(`${p.name} landed on GO! Collected $200.`, 'good');
-      // 1.4 house rule: extra $200 for landing exactly on GO
       if (landOnGoAward) {
         p.money += 200;
+        showMoneyFlash(0, 200);
         log(`${p.name} GO landing bonus! +$200.`, 'good');
       }
     } else {
@@ -1097,18 +1374,23 @@ function _finishRoll(p, d1, d2) {
     }
   }
 
-  log(`${p.name} rolled ${d1}+${d2}=${total}, moved to ${SPACES[p.position].name}.`);
+  log(`${p.name} rolled ${d1}+${d2}=${total}, moved to ${SPACES[finalPos].name}.`);
   hasRolled = true;
-  updateTokensOnBoard();
-  highlightLandedCell(p.position);
-  landOnSpace(p, SPACES[p.position]);
-  renderPlayers();
+  updateButtons();
 
-  // Extra roll for doubles — but not when the player just escaped jail via doubles (1.1)
-  if (doubles && !p.inJail && !escapedJailViaDoubles) {
-    log(`${p.name} rolled doubles! Roll again.`, 'highlight');
-    hasRolled = false;
-  }
+  animateTokenMovement(p, oldPos, total, () => {
+    highlightLandedCell(p.position);
+    landOnSpace(p, SPACES[p.position]);
+    renderPlayers();
+    updateButtons();
+
+    if (doubles && !p.inJail && !escapedJailViaDoubles) {
+      log(`${p.name} rolled doubles! Roll again.`, 'highlight');
+      hasRolled = false;
+      updateButtons();
+      showDoublesBanner();
+    }
+  });
 }
 
 function highlightLandedCell(spaceId) {
@@ -1135,8 +1417,13 @@ function landOnSpace(p, space) {
     return;
   }
   if (space.type === 'tax') {
-    p.money -= space.amount;
-    log(`${p.name} paid $${space.amount} in taxes.`, 'bad');
+    let amount = space.amount;
+    if (space.id === 4) { // Income Tax: min(10% net worth, $200)
+      amount = Math.min(Math.floor(calcNetWorth(p) * 0.1), 200);
+    }
+    p.money -= amount;
+    showMoneyFlash(space.id, -amount);
+    log(`${p.name} paid $${amount} in ${space.name}.`, 'bad');
     checkBankrupt(p);
     return;
   }
@@ -1146,12 +1433,17 @@ function landOnSpace(p, space) {
   if ((space.type === 'property' || space.type === 'railroad' || space.type === 'utility') && space.owner !== undefined && space.owner !== p.id) {
     const owner = players[space.owner];
     if (!owner.bankrupt) {
-      const rent = calcRent(space);
-      p.money -= rent;
-      owner.money += rent;
-      log(`${p.name} paid $${rent} rent to ${owner.name}.`, 'bad');
-      checkBankrupt(p);
-      renderPlayers();
+      if (space.mortgaged) {
+        log(`${space.name} is mortgaged — no rent due.`);
+      } else {
+        const rent = calcRent(space);
+        p.money -= rent;
+        owner.money += rent;
+        showMoneyFlash(space.id, -rent);
+        log(`${p.name} paid $${rent} rent to ${owner.name}.`, 'bad');
+        checkBankrupt(p, space.owner);
+        renderPlayers();
+      }
     }
     return;
   }
@@ -1186,57 +1478,114 @@ function ownsFullGroup(playerId, group) {
 
 // Chance / Community Chest
 const CHANCE_CARDS = [
-  p => { p.money += 150; return `${p.name} won a crossword competition! +$150`; },
-  p => { p.money -= 15; return `${p.name} paid school fees of $15.`; },
-  p => { p.money += 100; return `${p.name} bank error in their favor! +$100`; },
-  p => { p.position = 0; p.money += 200; return `${p.name} advances to GO! +$200`; },
-  p => { p.position = 24; return `${p.name} advances to Illinois Ave.`; },
-  p => { p.position = 39; return `${p.name} advances to Boardwalk.`; },
-  p => { p.position = 5; return `${p.name} advances to Reading Railroad.`; },
-  p => { p.money -= 50; return `${p.name} paid $50 poor tax.`; },
-  p => { p.money += 50; return `${p.name} receives $50 dividend.`; },
-  p => { p.position = 10; p.inJail = true; p.jailTurns = 0; return `${p.name} goes directly to Jail!`; },
+  { text: 'Won a crossword competition! +$150',  apply: p => { p.money += 150; } },
+  { text: 'Paid school fees of $15.',             apply: p => { p.money -= 15; } },
+  { text: 'Bank error in your favor! +$100',      apply: p => { p.money += 100; } },
+  { text: 'Advance to GO! Collect $200.',         apply: p => { p.position = 0; p.money += 200; } },
+  { text: 'Advance to Illinois Ave.',             apply: p => { p.position = 24; } },
+  { text: 'Advance to Boardwalk.',                apply: p => { p.position = 39; } },
+  { text: 'Advance to Reading Railroad.',         apply: p => { p.position = 5; } },
+  { text: 'Pay poor tax of $50.',                 apply: p => { p.money -= 50; } },
+  { text: 'Receive dividend of $50.',             apply: p => { p.money += 50; } },
+  { text: 'Go directly to Jail!',                 apply: p => { p.position = 10; p.inJail = true; p.jailTurns = 0; } },
 ];
 
 const CHEST_CARDS = [
-  p => { p.money += 200; return `${p.name} bank error in their favor! +$200`; },
-  p => { p.money += 10; return `${p.name} won second prize in beauty contest! +$10`; },
-  p => { p.money -= 50; return `${p.name} paid hospital fees of $50.`; },
-  p => { p.money += 100; return `${p.name} received inheritance of $100.`; },
-  p => { p.position = 0; p.money += 200; return `${p.name} advances to GO! +$200`; },
-  p => { p.money += 25; return `${p.name} received interest of $25.`; },
-  p => { p.money -= 100; return `${p.name} paid doctor's fee of $100.`; },
-  p => { p.money += 50; return `${p.name} receives $50 from sale of stock.`; },
+  { text: 'Bank error in your favor! +$200',       apply: p => { p.money += 200; } },
+  { text: 'Won second prize in beauty contest! +$10', apply: p => { p.money += 10; } },
+  { text: 'Hospital fees — pay $50.',              apply: p => { p.money -= 50; } },
+  { text: 'Inheritance of $100.',                  apply: p => { p.money += 100; } },
+  { text: 'Advance to GO! Collect $200.',          apply: p => { p.position = 0; p.money += 200; } },
+  { text: 'Bank pays interest of $25.',            apply: p => { p.money += 25; } },
+  { text: "Doctor's fee — pay $100.",              apply: p => { p.money -= 100; } },
+  { text: 'Sale of stock — collect $50.',          apply: p => { p.money += 50; } },
 ];
+
+function showCardReveal(type, text, callback) {
+  const reveal = document.getElementById('cardReveal');
+  if (!reveal) { callback(); return; }
+  document.getElementById('cardRevealType').textContent = type === 'chance' ? '🃏 CHANCE' : '💰 COMMUNITY CHEST';
+  document.getElementById('cardRevealText').textContent = text;
+  reveal.style.display = 'flex';
+  setTimeout(() => {
+    reveal.style.display = 'none';
+    callback();
+  }, 2200);
+}
+
+function cardPassedGo(oldPos, p) {
+  // Award $200 if a card advance wrapped past GO, excluding "go to jail" and "advance to GO" cards
+  if (p.inJail) return;           // jail card — no GO pay
+  if (p.position === 0) return;   // "advance to GO" card already gives $200 in apply()
+  if (p.position < oldPos) {      // new position is "behind" old position → passed GO
+    p.money += 200;
+    showMoneyFlash(0, 200);
+    log(`${p.name} passed GO on card advance! Collected $200.`, 'good');
+  }
+}
 
 function drawChance(p) {
   const card = CHANCE_CARDS[Math.floor(Math.random()*CHANCE_CARDS.length)];
-  const msg = card(p);
-  log('🃏 Chance: ' + msg, 'highlight');
-  updateTokensOnBoard();
-  checkBankrupt(p);
-  renderPlayers();
-  // Check if landed on buyable space
-  const newSpace = spaces[p.position];
-  if ((newSpace.type === 'property' || newSpace.type === 'railroad' || newSpace.type === 'utility') && newSpace.owner === undefined) {
-    pendingSpace = newSpace;
-    openSpaceModal(newSpace.id, true);
-  } else if (newSpace.owner !== undefined && newSpace.owner !== p.id) {
-    const rent = calcRent(newSpace);
-    p.money -= rent;
-    players[newSpace.owner].money += rent;
-    log(`${p.name} paid $${rent} rent to ${players[newSpace.owner].name}.`, 'bad');
-    checkBankrupt(p);
+  isAnimating = true; updateButtons(); // block End Turn during card reveal
+  showCardReveal('chance', card.text, () => {
+    isAnimating = false;
+    const oldPos = p.position;
+    card.apply(p);
+    cardPassedGo(oldPos, p);
+    log('🃏 Chance: ' + p.name + ' — ' + card.text, 'highlight');
+    updateTokensOnBoard();
     renderPlayers();
-  }
+    const newSpace = spaces[p.position];
+    if ((newSpace.type === 'property' || newSpace.type === 'railroad' || newSpace.type === 'utility') && newSpace.owner === undefined) {
+      pendingSpace = newSpace;
+      openSpaceModal(newSpace.id, true);
+    } else if (newSpace.owner !== undefined && newSpace.owner !== p.id && !players[newSpace.owner].bankrupt) {
+      if (!newSpace.mortgaged) {
+        const rent = calcRent(newSpace);
+        p.money -= rent;
+        players[newSpace.owner].money += rent;
+        showMoneyFlash(newSpace.id, -rent);
+        log(`${p.name} paid $${rent} rent to ${players[newSpace.owner].name}.`, 'bad');
+        checkBankrupt(p, newSpace.owner);
+        renderPlayers();
+        return;
+      }
+    }
+    // card-only bankruptcy (no rent creditor); skip if already handled above
+    if (!pendingBankruptcy) checkBankrupt(p);
+  });
 }
 
 function drawChest(p) {
   const card = CHEST_CARDS[Math.floor(Math.random()*CHEST_CARDS.length)];
-  const msg = card(p);
-  log('📦 Community Chest: ' + msg, 'highlight');
-  checkBankrupt(p);
-  renderPlayers();
+  isAnimating = true; updateButtons(); // block End Turn during card reveal
+  showCardReveal('chest', card.text, () => {
+    isAnimating = false;
+    const oldPos = p.position;
+    card.apply(p);
+    cardPassedGo(oldPos, p);
+    log('💰 Community Chest: ' + p.name + ' — ' + card.text, 'highlight');
+    updateTokensOnBoard();
+    renderPlayers();
+    const newSpace = spaces[p.position];
+    if ((newSpace.type === 'property' || newSpace.type === 'railroad' || newSpace.type === 'utility') && newSpace.owner === undefined) {
+      pendingSpace = newSpace;
+      openSpaceModal(newSpace.id, true);
+    } else if (newSpace.owner !== undefined && newSpace.owner !== p.id && !players[newSpace.owner].bankrupt) {
+      if (!newSpace.mortgaged) {
+        const rent = calcRent(newSpace);
+        p.money -= rent;
+        players[newSpace.owner].money += rent;
+        showMoneyFlash(newSpace.id, -rent);
+        log(`${p.name} paid $${rent} rent to ${players[newSpace.owner].name}.`, 'bad');
+        checkBankrupt(p, newSpace.owner);
+        renderPlayers();
+        return;
+      }
+    }
+    // card-only bankruptcy (no rent creditor); skip if already handled above
+    if (!pendingBankruptcy) checkBankrupt(p);
+  });
 }
 
 // ===== PROPERTY MODAL =====
@@ -1280,44 +1629,134 @@ function openSpaceModal(id, autoOpen = false) {
     // Sell button if owned by current player
     if (space.owner === p.id) {
       const houses = space.houses || 0;
-      if (space.type === 'property' && houses < 5 && ownsFullGroup(p.id, space.group)) {
-        const buildBtn = document.createElement('button');
-        buildBtn.className = 'btn btn-build';
-        buildBtn.textContent = houses === 4 ? '🏨 Build Hotel' : `🏠 Build House ($${space.houseCost})`;
-        buildBtn.onclick = () => buildHouse(space.id);
-        btns.appendChild(buildBtn);
+      if (space.type === 'property' && ownsFullGroup(p.id, space.group)) {
+        const groupSpaces = spaces.filter(s => s.group === space.group && s.type === 'property');
+
+        if (houses < 5) {
+          const evenOk = groupSpaces.every(s => s.id === space.id || (s.houses || 0) >= houses);
+          const bankOk = houses === 4 ? hotelsInBank > 0 : housesInBank > 0;
+          const buildBtn = document.createElement('button');
+          buildBtn.className = 'btn btn-build';
+          buildBtn.textContent = houses === 4 ? '🏨 Build Hotel' : `🏠 Build House ($${space.houseCost})`;
+          if (!evenOk || !bankOk) {
+            buildBtn.disabled = true;
+            buildBtn.style.opacity = '0.5';
+            buildBtn.style.cursor = 'not-allowed';
+            buildBtn.title = !evenOk ? 'Build evenly first' : 'Bank has no more buildings';
+          } else {
+            buildBtn.onclick = () => buildHouse(space.id);
+          }
+          btns.appendChild(buildBtn);
+        }
+
+        const buildable = groupSpaces.filter(s => (s.houses || 0) < 5);
+        if (buildable.length > 0) {
+          const minH = Math.min(...buildable.map(s => s.houses || 0));
+          const targets = buildable.filter(s => (s.houses || 0) === minH);
+          const evenCost = targets.length * space.houseCost;
+          const buildEvenBtn = document.createElement('button');
+          buildEvenBtn.className = 'btn btn-build';
+          buildEvenBtn.style.background = '#7c3aed';
+          buildEvenBtn.style.marginTop = '4px';
+          buildEvenBtn.style.flexBasis = '100%';
+          buildEvenBtn.textContent = `⚖️ Build Evenly ($${evenCost})`;
+          buildEvenBtn.onclick = () => buildEvenly(space.group);
+          btns.appendChild(buildEvenBtn);
+        }
+
+        if (houses > 0) {
+          const sellHouseBtn = document.createElement('button');
+          sellHouseBtn.className = 'btn btn-sell';
+          sellHouseBtn.textContent = houses === 5
+            ? `🏨 Sell Hotel ($${Math.floor(space.houseCost / 2)})`
+            : `🏠 Sell House ($${Math.floor(space.houseCost / 2)})`;
+          sellHouseBtn.onclick = () => sellHouse(space.id);
+          btns.appendChild(sellHouseBtn);
+        }
       }
+
+      const groupHasBuildings = space.type === 'property' && space.group &&
+        spaces.filter(s => s.group === space.group && s.type === 'property').some(s => (s.houses || 0) > 0);
+
+      if (!space.mortgaged) {
+        // Mortgage button — blocked if group has buildings
+        const mortBtn = document.createElement('button');
+        mortBtn.className = 'btn btn-sell';
+        mortBtn.style.background = '#6b7280';
+        mortBtn.textContent = `Mortgage ($${Math.floor(space.price / 2)})`;
+        if (groupHasBuildings) {
+          mortBtn.disabled = true; mortBtn.style.opacity = '0.5'; mortBtn.style.cursor = 'not-allowed';
+          mortBtn.title = 'Sell all buildings first';
+        } else {
+          mortBtn.onclick = () => mortgageProperty(space.id);
+        }
+        btns.appendChild(mortBtn);
+      } else {
+        // Unmortgage button
+        const unmortBtn = document.createElement('button');
+        unmortBtn.className = 'btn btn-buy';
+        unmortBtn.style.background = '#6b7280';
+        const unmortCost = Math.floor(space.price / 2 * 1.1);
+        unmortBtn.textContent = `Unmortgage ($${unmortCost})`;
+        if (p.money < unmortCost) {
+          unmortBtn.disabled = true; unmortBtn.style.opacity = '0.5'; unmortBtn.style.cursor = 'not-allowed';
+          unmortBtn.title = 'Not enough money';
+        } else {
+          unmortBtn.onclick = () => unmortgageProperty(space.id);
+        }
+        btns.appendChild(unmortBtn);
+      }
+
       const sellBtn = document.createElement('button');
       sellBtn.className = 'btn btn-sell';
-      sellBtn.textContent = `Sell ($${Math.floor(space.price/2)})`;
-      sellBtn.onclick = () => sellProperty(space.id);
+      sellBtn.textContent = space.type === 'property'
+        ? `Sell Property ($${Math.floor(space.price / 2)})`
+        : `Sell ($${Math.floor(space.price / 2)})`;
+      if (groupHasBuildings || space.mortgaged) {
+        sellBtn.disabled = true;
+        sellBtn.style.opacity = '0.5';
+        sellBtn.style.cursor = 'not-allowed';
+        sellBtn.title = space.mortgaged ? 'Unmortgage before selling' : 'Sell all buildings first';
+      } else {
+        sellBtn.onclick = () => sellProperty(space.id);
+      }
       btns.appendChild(sellBtn);
     }
   } else {
     ownerEl.textContent = 'Unowned — available for purchase';
-    if (space.price && p.money >= space.price) {
-      const buyBtn = document.createElement('button');
-      buyBtn.className = 'btn btn-buy';
-      buyBtn.textContent = `Buy for $${space.price}`;
-      buyBtn.onclick = () => buyProperty(space.id);
-      btns.appendChild(buyBtn);
+    if (pendingSpace && pendingSpace.id === space.id) {
+      if (space.price && p.money >= space.price) {
+        const buyBtn = document.createElement('button');
+        buyBtn.className = 'btn btn-buy';
+        buyBtn.textContent = `Buy for $${space.price}`;
+        buyBtn.onclick = () => buyProperty(space.id);
+        btns.appendChild(buyBtn);
+      } else if (space.price && p.money < space.price) {
+        ownerEl.textContent = `Unowned — ${p.name} cannot afford $${space.price}`;
+      }
+      const auctionBtn = document.createElement('button');
+      auctionBtn.className = 'btn btn-sell';
+      auctionBtn.textContent = '🔨 Auction';
+      auctionBtn.onclick = () => { closeModal(); startAuction(space.id); };
+      btns.appendChild(auctionBtn);
     }
   }
 
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'btn btn-close';
-  closeBtn.textContent = 'Close';
-  closeBtn.onclick = closeModal;
-  btns.appendChild(closeBtn);
+  if (!pendingSpace || pendingSpace.id !== space.id) {
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'btn btn-close';
+    closeBtn.textContent = 'Close';
+    closeBtn.onclick = closeModal;
+    btns.appendChild(closeBtn);
+  }
 
   document.getElementById('modalOverlay').style.display = 'flex';
 }
 
 function closeModal(e) {
-  if (!e || e.target === document.getElementById('modalOverlay') || e.currentTarget === document.getElementById('modalBtns') || true) {
-    document.getElementById('modalOverlay').style.display = 'none';
-    pendingSpace = null;
-  }
+  if (pendingSpace && e && e.target === document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').style.display = 'none';
+  pendingSpace = null;
 }
 
 function buyProperty(id) {
@@ -1328,8 +1767,10 @@ function buyProperty(id) {
   space.owner = p.id;
   p.properties.push(id);
   log(`${p.name} bought ${space.name} for $${space.price}!`, 'good');
+  showMoneyFlash(id, -space.price);
   updateOwnerDot(id);
   renderPlayers();
+  checkAllPropertiesOwned();
   closeModal();
 }
 
@@ -1337,29 +1778,339 @@ function sellProperty(id) {
   const space = spaces[id];
   const p = players[currentPlayer];
   if (space.owner !== p.id) return;
+  if (space.mortgaged) { log('Unmortgage before selling.', 'bad'); return; }
+
+  if (space.type === 'property' && space.group) {
+    const groupSpaces = spaces.filter(s => s.group === space.group && s.type === 'property');
+    if (groupSpaces.some(s => (s.houses || 0) > 0)) {
+      log(`Sell all buildings on the ${space.group} group before selling properties.`, 'bad');
+      return;
+    }
+  }
+
   const value = Math.floor(space.price / 2);
   p.money += value;
   delete space.owner;
+  space.mortgaged = false;
   p.properties = p.properties.filter(pid => pid !== id);
   space.houses = 0;
   log(`${p.name} sold ${space.name} for $${value}.`, 'good');
   updateOwnerDot(id);
   updateHouseDisplay(id);
+  updateMortgageDisplay(id);
   renderPlayers();
+  checkAllPropertiesOwned();
   closeModal();
 }
 
 function buildHouse(id) {
   const space = spaces[id];
   const p = players[currentPlayer];
-  if (p.money < space.houseCost) { log('Not enough money to build!', 'bad'); return; }
-  space.houses = (space.houses || 0) + 1;
-  p.money -= space.houseCost;
-  const type = space.houses === 5 ? 'hotel' : 'house';
-  log(`${p.name} built a ${type} on ${space.name}!`, 'good');
+  const currentHouses = space.houses || 0;
+
+  const groupSpaces = spaces.filter(s => s.group === space.group && s.type === 'property');
+  if (!groupSpaces.every(s => s.id === space.id || (s.houses || 0) >= currentHouses)) {
+    log('Build evenly — other properties in this group need more houses first.', 'bad');
+    return;
+  }
+
+  if (currentHouses === 4) {
+    if (hotelsInBank <= 0) { log('No hotels left in the bank!', 'bad'); return; }
+    if (p.money < space.houseCost) { log('Not enough money to build!', 'bad'); return; }
+    space.houses = 5;
+    p.money -= space.houseCost;
+    housesInBank += 4;
+    hotelsInBank--;
+    log(`${p.name} built a hotel on ${space.name}! (${hotelsInBank} hotels left in bank)`, 'good');
+  } else {
+    if (housesInBank <= 0) { log('No houses left in the bank!', 'bad'); return; }
+    if (p.money < space.houseCost) { log('Not enough money to build!', 'bad'); return; }
+    space.houses = currentHouses + 1;
+    p.money -= space.houseCost;
+    housesInBank--;
+    log(`${p.name} built a house on ${space.name}! (${housesInBank} houses left in bank)`, 'good');
+  }
+
   updateHouseDisplay(id);
   renderPlayers();
   closeModal();
+}
+
+function sellHouse(id) {
+  const space = spaces[id];
+  const p = players[currentPlayer];
+  if (space.owner !== p.id) return;
+  const houses = space.houses || 0;
+  if (houses === 0) { log('No buildings to sell!', 'bad'); return; }
+
+  const groupSpaces = spaces.filter(s => s.group === space.group && s.type === 'property');
+  const maxHouses = Math.max(...groupSpaces.map(s => s.houses || 0));
+  if (houses < maxHouses) {
+    log('Sell evenly — sell from the property with the most buildings first.', 'bad');
+    return;
+  }
+
+  const saleValue = Math.floor(space.houseCost / 2);
+  if (houses === 5) {
+    space.houses = 0;
+    hotelsInBank++;
+    p.money += saleValue;
+    log(`${p.name} sold a hotel on ${space.name} for $${saleValue}.`, 'good');
+  } else {
+    space.houses = houses - 1;
+    housesInBank++;
+    p.money += saleValue;
+    log(`${p.name} sold a house on ${space.name} for $${saleValue}.`, 'good');
+  }
+
+  updateHouseDisplay(id);
+  renderPlayers();
+  closeModal();
+}
+
+function buildEvenly(group) {
+  const p = players[currentPlayer];
+  const groupSpaces = spaces.filter(s => s.group === group && s.type === 'property' && s.owner === p.id);
+  const buildable = groupSpaces.filter(s => (s.houses || 0) < 5);
+  if (buildable.length === 0) { log('All properties already have hotels!', 'bad'); return; }
+
+  const minH = Math.min(...buildable.map(s => s.houses || 0));
+  const targets = buildable.filter(s => (s.houses || 0) === minH);
+  const houseCost = targets[0].houseCost;
+  const totalCost = targets.length * houseCost;
+  const buildingHotels = targets.filter(s => minH === 4).length;
+  const buildingHouses = targets.length - buildingHotels;
+  const type = buildingHotels > 0 ? 'hotel' : 'house';
+
+  if (!confirm(`Build 1 ${type} on each of ${targets.length} propert${targets.length !== 1 ? 'ies' : 'y'} for $${totalCost}?`)) return;
+
+  if (p.money < totalCost) { log('Not enough money to build evenly!', 'bad'); return; }
+  if (buildingHotels > 0 && hotelsInBank < buildingHotels) {
+    log(`Not enough hotels in the bank (${hotelsInBank} available, ${buildingHotels} needed).`, 'bad'); return;
+  }
+  if (buildingHouses > 0 && housesInBank < buildingHouses) {
+    log(`Not enough houses in the bank (${housesInBank} available, ${buildingHouses} needed).`, 'bad'); return;
+  }
+
+  p.money -= totalCost;
+  targets.forEach(s => {
+    if ((s.houses || 0) === 4) {
+      s.houses = 5;
+      housesInBank += 4;
+      hotelsInBank--;
+    } else {
+      s.houses = (s.houses || 0) + 1;
+      housesInBank--;
+    }
+    updateHouseDisplay(s.id);
+  });
+
+  log(`${p.name} built evenly on ${group} — ${targets.length} ${type}${targets.length !== 1 ? 's' : ''} for $${totalCost}!`, 'good');
+  renderPlayers();
+  closeModal();
+}
+
+// ===== TRADE =====
+function openTradeModal() {
+  const others = players.filter((pl, i) => i !== currentPlayer && !pl.bankrupt);
+  if (others.length === 0) { log('No other players to trade with!', 'bad'); return; }
+  const select = document.getElementById('tradeTargetSelect');
+  select.innerHTML = '';
+  others.forEach(pl => {
+    const opt = document.createElement('option');
+    opt.value = pl.id;
+    opt.textContent = `${pl.token} ${pl.name}`;
+    select.appendChild(opt);
+  });
+  document.getElementById('tradeOfferCash').value = 0;
+  document.getElementById('tradeRequestCash').value = 0;
+  populateTradeProps();
+  document.getElementById('tradeModalOverlay').style.display = 'flex';
+}
+
+function closeTradeModal() {
+  document.getElementById('tradeModalOverlay').style.display = 'none';
+}
+
+function populateTradeProps() {
+  const p = players[currentPlayer];
+  const targetId = parseInt(document.getElementById('tradeTargetSelect').value);
+  const target = players[targetId];
+
+  const renderProps = (containerId, owner, accentColor) => {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    if (!owner || owner.properties.length === 0) {
+      el.innerHTML = '<em style="color:#aaa;font-size:0.75rem">No properties</em>';
+      return;
+    }
+    owner.properties.forEach(pid => {
+      const sp = spaces[pid];
+      const h = sp.houses || 0;
+      const hStr = h > 0 ? ` (${h === 5 ? '🏨' : h + '🏠'})` : '';
+      const label = document.createElement('label');
+      label.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0;font-size:0.75rem';
+      label.innerHTML = `<input type="checkbox" value="${pid}" style="accent-color:${accentColor};flex-shrink:0">
+        <span style="display:inline-block;width:10px;height:10px;background:${sp.color || '#888'};border-radius:2px;flex-shrink:0"></span>
+        ${sp.name}${hStr}`;
+      el.appendChild(label);
+    });
+  };
+
+  renderProps('tradeOfferProps', p, '#3b82f6');
+  renderProps('tradeRequestProps', target, '#f59e0b');
+}
+
+function proposeTrade() {
+  const p = players[currentPlayer];
+  const targetId = parseInt(document.getElementById('tradeTargetSelect').value);
+  const target = players[targetId];
+  const offerProps = [...document.querySelectorAll('#tradeOfferProps input:checked')].map(cb => parseInt(cb.value));
+  const requestProps = [...document.querySelectorAll('#tradeRequestProps input:checked')].map(cb => parseInt(cb.value));
+  const offerCash = Math.max(0, parseInt(document.getElementById('tradeOfferCash').value) || 0);
+  const requestCash = Math.max(0, parseInt(document.getElementById('tradeRequestCash').value) || 0);
+
+  if (!offerProps.length && !requestProps.length && !offerCash && !requestCash) {
+    alert('Include at least one item to trade.'); return;
+  }
+  for (const pid of [...offerProps, ...requestProps]) {
+    const sp = spaces[pid];
+    if (sp.type === 'property' && sp.group) {
+      if (spaces.filter(s => s.group === sp.group && s.type === 'property').some(s => (s.houses || 0) > 0)) {
+        alert(`Sell all buildings on the ${sp.group} group before trading those properties.`); return;
+      }
+    }
+  }
+  if (offerCash > p.money) { alert(`${p.name} only has $${p.money}.`); return; }
+  if (requestCash > target.money) { alert(`${target.name} only has $${target.money}.`); return; }
+
+  pendingTrade = { fromId: currentPlayer, toId: targetId, offerProps, requestProps, offerCash, requestCash };
+  closeTradeModal();
+
+  const offerStr = [...offerProps.map(id => spaces[id].name), ...(offerCash > 0 ? [`$${offerCash}`] : [])].join(', ') || '(nothing)';
+  const requestStr = [...requestProps.map(id => spaces[id].name), ...(requestCash > 0 ? [`$${requestCash}`] : [])].join(', ') || '(nothing)';
+  document.getElementById('tradeOfferTitle').textContent = `🤝 Trade Offer — ${target.token} ${target.name}, respond:`;
+  document.getElementById('tradeOfferSummary').innerHTML =
+    `<b>${p.name}</b> offers: ${offerStr}<br><b>${p.name}</b> requests: ${requestStr}`;
+  document.getElementById('tradeOfferModalOverlay').style.display = 'flex';
+}
+
+function acceptTrade() {
+  if (!pendingTrade) return;
+  const { fromId, toId, offerProps, requestProps, offerCash, requestCash } = pendingTrade;
+  const from = players[fromId];
+  const to = players[toId];
+  offerProps.forEach(pid => {
+    spaces[pid].owner = toId;
+    from.properties = from.properties.filter(p => p !== pid);
+    to.properties.push(pid);
+    updateOwnerDot(pid);
+  });
+  requestProps.forEach(pid => {
+    spaces[pid].owner = fromId;
+    to.properties = to.properties.filter(p => p !== pid);
+    from.properties.push(pid);
+    updateOwnerDot(pid);
+  });
+  from.money = from.money - offerCash + requestCash;
+  to.money = to.money - requestCash + offerCash;
+  log(`Trade accepted: ${from.name} ↔ ${to.name}.`, 'good');
+  renderPlayers();
+  pendingTrade = null;
+  document.getElementById('tradeOfferModalOverlay').style.display = 'none';
+}
+
+function rejectTrade() {
+  if (!pendingTrade) return;
+  const { fromId, toId } = pendingTrade;
+  log(`${players[toId].name} rejected ${players[fromId].name}'s trade offer.`);
+  pendingTrade = null;
+  document.getElementById('tradeOfferModalOverlay').style.display = 'none';
+}
+
+// ===== AUCTION =====
+function startAuction(spaceId) {
+  const allBidders = players.filter(p => !p.bankrupt).map(p => p.id);
+  const cpIdx = allBidders.indexOf(currentPlayer);
+  const ordered = [...allBidders.slice(cpIdx), ...allBidders.slice(0, cpIdx)];
+  auction = { spaceId, bidders: ordered, currentIdx: 0, highBid: 0, highBidderId: null, passed: new Set(), logEntries: [] };
+  pendingSpace = null;
+  renderAuction();
+  document.getElementById('auctionModalOverlay').style.display = 'flex';
+}
+
+function renderAuction() {
+  const space = spaces[auction.spaceId];
+  document.getElementById('auctionColorBar').style.background = space.color || '#f59e0b';
+  document.getElementById('auctionTitle').textContent = `🔨 ${space.name}`;
+  document.getElementById('auctionPropertyInfo').textContent = `List price: $${space.price}`;
+  document.getElementById('auctionHighBid').textContent = auction.highBid > 0
+    ? `High bid: $${auction.highBid} by ${players[auction.highBidderId].name}`
+    : 'No bids yet — minimum $1';
+  const bidder = players[auction.bidders[auction.currentIdx]];
+  document.getElementById('auctionCurrentBidder').textContent = `${bidder.token} ${bidder.name}'s turn`;
+  const inp = document.getElementById('auctionBidInput');
+  inp.min = auction.highBid + 1;
+  if (parseInt(inp.value) <= auction.highBid) inp.value = auction.highBid + 1;
+  document.getElementById('auctionLog').innerHTML = auction.logEntries.slice(-6).map(m => `<div>${m}</div>`).join('');
+}
+
+function placeBid() {
+  const bidderId = auction.bidders[auction.currentIdx];
+  const bidder = players[bidderId];
+  const amount = parseInt(document.getElementById('auctionBidInput').value);
+  if (!amount || amount <= auction.highBid) {
+    auction.logEntries.push(`Bid must be more than $${auction.highBid}.`);
+    renderAuction(); return;
+  }
+  if (amount > bidder.money) {
+    auction.logEntries.push(`${bidder.name} can't afford $${amount}!`);
+    renderAuction(); return;
+  }
+  auction.highBid = amount;
+  auction.highBidderId = bidderId;
+  auction.logEntries.push(`${bidder.name} bids $${amount}.`);
+  advanceAuction();
+}
+
+function passAuction() {
+  const bidderId = auction.bidders[auction.currentIdx];
+  auction.logEntries.push(`${players[bidderId].name} passes.`);
+  auction.passed.add(bidderId);
+  advanceAuction();
+}
+
+function advanceAuction() {
+  const remaining = auction.bidders.filter(id => !auction.passed.has(id));
+  if (remaining.length === 0) { endAuction(null, 0); return; }
+  if (remaining.length === 1) {
+    const last = remaining[0];
+    endAuction(auction.highBid > 0 ? auction.highBidderId : last, auction.highBid > 0 ? auction.highBid : 1);
+    return;
+  }
+  let idx = auction.currentIdx;
+  do { idx = (idx + 1) % auction.bidders.length; } while (auction.passed.has(auction.bidders[idx]));
+  auction.currentIdx = idx;
+  renderAuction();
+}
+
+function endAuction(winnerId, winAmount) {
+  document.getElementById('auctionModalOverlay').style.display = 'none';
+  if (winnerId === null) {
+    log(`No bids — ${spaces[auction.spaceId].name} stays with the bank.`, 'highlight');
+  } else {
+    const winner = players[winnerId];
+    const space = spaces[auction.spaceId];
+    winner.money -= winAmount;
+    space.owner = winnerId;
+    winner.properties.push(auction.spaceId);
+    log(`${winner.name} won ${space.name} at auction for $${winAmount}!`, 'good');
+    updateOwnerDot(auction.spaceId);
+    renderPlayers();
+    checkAllPropertiesOwned();
+    checkBankrupt(winner);
+  }
+  auction = null;
 }
 
 function updateOwnerDot(id) {
@@ -1389,7 +2140,7 @@ function updateHouseDisplay(id) {
 
 // ===== TURN MANAGEMENT =====
 function endTurn() {
-  if (!hasRolled) { log('Roll dice first!', 'bad'); return; }
+  if (!hasRolled || isAnimating) { log('Roll dice first!', 'bad'); return; }
   hasRolled = false;
   pendingSpace = null;
   doublesCount = 0;
@@ -1405,33 +2156,19 @@ function endTurn() {
   currentPlayer = next;
   renderTurnBanner();
   renderPlayers();
+  updateButtons();
   log(`--- ${players[currentPlayer].name}'s turn ---`);
 }
 
-function checkBankrupt(p) {
-  if (p.money < 0) {
-    p.bankrupt = true;
-    p.money = 0;
-    log(`${p.name} is BANKRUPT! 💀`, 'bad');
-    // Return properties
-    p.properties.forEach(pid => {
-      delete spaces[pid].owner;
-      spaces[pid].houses = 0;
-      updateOwnerDot(pid);
-      updateHouseDisplay(pid);
-    });
-    p.properties = [];
-    updateTokensOnBoard();
-    checkWin();
-  }
+function checkBankrupt(p, creditorId = null) {
+  if (p.money >= 0) return;
+  pendingBankruptcy = { player: p, creditorId };
+  showRescueModal();
 }
 
 function checkWin() {
   const alive = players.filter(p => !p.bankrupt);
-  if (alive.length === 1) {
-    log(`🏆 ${alive[0].name} WINS THE GAME! 🏆`, 'highlight');
-    setTimeout(() => alert(`🏆 ${alive[0].name} wins! Congratulations!`), 200);
-  }
+  if (alive.length === 1) showWinnerOverlay(alive[0]);
 }
 
 // ===== UI RENDERING =====
@@ -1444,30 +2181,53 @@ function renderPlayers() {
   const list = document.getElementById('playersList');
   list.innerHTML = '';
   players.forEach((p, i) => {
+    const isActive = i === currentPlayer;
     const div = document.createElement('div');
-    div.className = 'player-card' + (i === currentPlayer ? ' active-turn' : '') + (p.bankrupt ? ' bankrupt' : '');
+    div.className = 'player-card' + (isActive ? ' active-turn' : '') + (p.bankrupt ? ' bankrupt' : '');
     const propCount = p.properties.length;
     const pos = spaces[p.position]?.name || '';
     div.innerHTML = `
       <div class="player-name">
         <div class="player-token-icon" style="background:${p.color}">${p.token}</div>
-        ${p.name}${i === currentPlayer ? ' ◀' : ''}
+        ${p.name}${isActive ? ' ◀' : ''}
       </div>
       <div class="player-money">$${p.money.toLocaleString()}</div>
       <div class="player-props">${propCount} propert${propCount!==1?'ies':'y'} · ${pos}</div>
       ${p.inJail ? '<div class="player-in-jail">IN JAIL</div>' : ''}
       ${p.bankrupt ? '<div class="player-in-jail">BANKRUPT</div>' : ''}
     `;
-    if (i === currentPlayer && !p.bankrupt) {
-      const endBtn = document.createElement('button');
-      endBtn.className = 'btn btn-close';
-      endBtn.style.marginTop = '6px';
-      endBtn.style.fontSize = '0.75rem';
-      endBtn.style.padding = '5px 10px';
-      endBtn.textContent = 'End Turn';
-      endBtn.onclick = endTurn;
-      div.appendChild(endBtn);
+
+    // 4.14 — clickable property list with 4.13 mortgage indicators
+    if (propCount > 0) {
+      const propsDiv = document.createElement('div');
+      propsDiv.style.cssText = 'margin-top:5px;display:flex;flex-direction:column;gap:1px';
+      p.properties.forEach(pid => {
+        const sp = spaces[pid];
+        const item = document.createElement('div');
+        item.className = 'prop-list-item' + (sp.mortgaged ? ' mortgaged' : '');
+        const hCount = sp.houses || 0;
+        const hStr = hCount === 5 ? ' 🏨' : hCount > 0 ? ` ${'🏠'.repeat(hCount)}` : '';
+        const mStr = sp.mortgaged ? ' (M)' : '';
+        item.innerHTML = `<span style="width:8px;height:8px;background:${sp.color||'#888'};border-radius:2px;flex-shrink:0;display:inline-block"></span>${sp.name}${hStr}${mStr}`;
+        item.onclick = () => openSpaceModal(pid);
+        propsDiv.appendChild(item);
+      });
+      div.appendChild(propsDiv);
     }
+
+    // Trade button for active player
+    if (isActive && !p.bankrupt) {
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:4px;margin-top:6px';
+      const tradeBtn = document.createElement('button');
+      tradeBtn.className = 'btn btn-build';
+      tradeBtn.style.cssText = 'font-size:0.75rem;padding:5px 10px';
+      tradeBtn.textContent = '🤝 Trade';
+      tradeBtn.onclick = openTradeModal;
+      btnRow.appendChild(tradeBtn);
+      div.appendChild(btnRow);
+    }
+
     list.appendChild(div);
   });
 }
@@ -1479,6 +2239,381 @@ function log(msg, cls = '') {
   entry.textContent = msg;
   logEl.prepend(entry);
   while (logEl.children.length > 40) logEl.lastChild.remove();
+}
+
+// ===== PHASE 5 — BANKRUPTCY & ENDGAME =====
+
+// 5.6 — Show mandatory rescue modal before allowing bankruptcy
+function showRescueModal() {
+  renderRescueModal();
+  document.getElementById('rescueModalOverlay').style.display = 'flex';
+}
+
+function renderRescueModal() {
+  const { player: p } = pendingBankruptcy;
+  const shortage = Math.abs(p.money);
+  document.getElementById('rescueMsg').textContent =
+    `${p.name} is $${shortage} short ($${p.money}). Raise funds or declare bankruptcy.`;
+
+  const actionsEl = document.getElementById('rescueActions');
+  actionsEl.innerHTML = '';
+
+  // Sell a house/hotel (must sell from property with most buildings — even-sell rule)
+  p.properties.forEach(pid => {
+    const sp = spaces[pid];
+    const h = sp.houses || 0;
+    if (h === 0) return;
+    const groupSpaces = sp.group
+      ? spaces.filter(s => s.group === sp.group && s.type === 'property')
+      : [sp];
+    const maxH = Math.max(...groupSpaces.map(s => s.houses || 0));
+    if (h < maxH) return; // sell evenly — must sell from highest first
+    const val = Math.floor(sp.houseCost / 2);
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-sell';
+    btn.style.marginBottom = '2px';
+    btn.textContent = h === 5 ? `Sell 🏨 on ${sp.name} ($${val})` : `Sell 🏠 on ${sp.name} ($${val})`;
+    btn.onclick = () => rescueSellHouse(pid);
+    actionsEl.appendChild(btn);
+  });
+
+  // Mortgage an unmortgaged property (blocked if group has buildings)
+  p.properties.forEach(pid => {
+    const sp = spaces[pid];
+    if (sp.mortgaged || (sp.houses || 0) > 0) return;
+    const groupHasBuildings = sp.type === 'property' && sp.group &&
+      spaces.filter(s => s.group === sp.group).some(s => (s.houses || 0) > 0);
+    if (groupHasBuildings) return;
+    const val = Math.floor(sp.price / 2);
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-sell';
+    btn.style.cssText = 'background:#6b7280;margin-bottom:2px';
+    btn.textContent = `Mortgage ${sp.name} ($${val})`;
+    btn.onclick = () => rescueMortgage(pid);
+    actionsEl.appendChild(btn);
+  });
+
+  // Sell an unmortgaged property with no buildings
+  p.properties.forEach(pid => {
+    const sp = spaces[pid];
+    if (sp.mortgaged || (sp.houses || 0) > 0) return;
+    const groupHasBuildings = sp.type === 'property' && sp.group &&
+      spaces.filter(s => s.group === sp.group).some(s => (s.houses || 0) > 0);
+    if (groupHasBuildings) return;
+    const val = Math.floor(sp.price / 2);
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-close';
+    btn.style.marginBottom = '2px';
+    btn.textContent = `Sell ${sp.name} ($${val})`;
+    btn.onclick = () => rescueSellProperty(pid);
+    actionsEl.appendChild(btn);
+  });
+
+  if (actionsEl.children.length === 0) {
+    actionsEl.innerHTML = '<em style="color:#888;font-size:0.8rem">No assets left to liquidate.</em>';
+  }
+}
+
+function rescueSellHouse(id) {
+  const { player: p } = pendingBankruptcy;
+  const sp = spaces[id];
+  const h = sp.houses || 0;
+  if (h === 0) return;
+  const val = Math.floor(sp.houseCost / 2);
+  if (h === 5) { sp.houses = 0; hotelsInBank++; }
+  else         { sp.houses = h - 1; housesInBank++; }
+  p.money += val;
+  log(`${p.name} sold ${h === 5 ? 'hotel' : 'house'} on ${sp.name} for $${val} (rescue).`);
+  updateHouseDisplay(id);
+  _afterRescueAction();
+}
+
+function rescueMortgage(id) {
+  const { player: p } = pendingBankruptcy;
+  const sp = spaces[id];
+  const val = Math.floor(sp.price / 2);
+  sp.mortgaged = true;
+  p.money += val;
+  log(`${p.name} mortgaged ${sp.name} for $${val} (rescue).`);
+  updateMortgageDisplay(id);
+  _afterRescueAction();
+}
+
+function rescueSellProperty(id) {
+  const { player: p } = pendingBankruptcy;
+  const sp = spaces[id];
+  const val = Math.floor(sp.price / 2);
+  delete sp.owner;
+  sp.mortgaged = false;
+  p.properties = p.properties.filter(pid => pid !== id);
+  p.money += val;
+  log(`${p.name} sold ${sp.name} for $${val} (rescue).`);
+  updateOwnerDot(id);
+  updateMortgageDisplay(id);
+  _afterRescueAction();
+}
+
+function _afterRescueAction() {
+  const { player: p } = pendingBankruptcy;
+  renderPlayers();
+  if (p.money >= 0) {
+    document.getElementById('rescueModalOverlay').style.display = 'none';
+    log(`${p.name} survived bankruptcy!`, 'good');
+    pendingBankruptcy = null;
+    updateButtons();
+  } else {
+    renderRescueModal();
+  }
+}
+
+// 5.1 / 5.2 / 5.3 / 5.4 — Finalize bankruptcy
+function declareBankruptcy() {
+  if (!pendingBankruptcy) return;
+  const { player: p, creditorId } = pendingBankruptcy;
+  pendingBankruptcy = null;
+  document.getElementById('rescueModalOverlay').style.display = 'none';
+
+  const creditor = creditorId !== null ? players[creditorId] : null;
+  const bankruptPlayerId = p.id;
+
+  // 5.2 — Auto-sell all buildings; proceeds go to creditor (or vanish to bank)
+  p.properties.forEach(pid => {
+    const sp = spaces[pid];
+    const h = sp.houses || 0;
+    if (h === 0) return;
+    const proceeds = h === 5
+      ? Math.floor(sp.houseCost / 2)
+      : h * Math.floor(sp.houseCost / 2);
+    if (h === 5) { sp.houses = 0; hotelsInBank++; }
+    else         { sp.houses = 0; housesInBank += h; }
+    if (creditor) creditor.money += proceeds;
+    log(`${p.name}'s ${sp.name}: buildings sold${creditor ? ` → $${proceeds} to ${creditor.name}` : ''}.`);
+    updateHouseDisplay(pid);
+  });
+
+  // 5.1 — Transfer properties to creditor or return to bank
+  const transferredPids = [...p.properties];
+  if (creditor) {
+    p.properties.forEach(pid => {
+      spaces[pid].owner = creditorId;
+      creditor.properties.push(pid);
+      updateOwnerDot(pid);
+    });
+    if (transferredPids.length) log(`${p.name}'s properties transfer to ${creditor.name}.`);
+  } else {
+    p.properties.forEach(pid => {
+      delete spaces[pid].owner;
+      spaces[pid].mortgaged = false;
+      updateOwnerDot(pid);
+      updateMortgageDisplay(pid);
+    });
+    if (transferredPids.length) log(`${p.name}'s properties return to the bank.`);
+  }
+  p.properties = [];
+
+  p.bankrupt = true;
+  p.money = 0;
+  log(`${p.name} is BANKRUPT! 💀`, 'bad');
+  updateTokensOnBoard();
+  renderPlayers();
+  checkAllPropertiesOwned();
+  checkWin();
+
+  // 5.3 — Offer creditor a chance to unmortgage received properties (skip if game is over)
+  const mortgagedReceived = transferredPids.filter(pid => spaces[pid].mortgaged);
+  const gameOver = players.filter(p => !p.bankrupt).length <= 1;
+  if (creditor && mortgagedReceived.length > 0 && !gameOver) {
+    showCreditorUnmortgageModal(creditorId, mortgagedReceived, bankruptPlayerId);
+  } else {
+    _finishBankruptcyTurnEnd(bankruptPlayerId);
+  }
+}
+
+// 5.3 — Creditor unmortgage offer
+function showCreditorUnmortgageModal(creditorId, mortgagedPids, bankruptPlayerId) {
+  const creditor = players[creditorId];
+  document.getElementById('creditorUnmortgageTitle').textContent =
+    `${creditor.token} ${creditor.name} received mortgaged properties`;
+
+  const list = document.getElementById('creditorUnmortgageList');
+  list.innerHTML = '';
+  mortgagedPids.forEach(pid => {
+    const sp = spaces[pid];
+    const cost = Math.floor(sp.price / 2 * 1.1);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+    const label = document.createElement('span');
+    label.style.cssText = 'font-size:0.82rem;color:#444';
+    label.textContent = sp.name;
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-buy';
+    btn.style.cssText = 'font-size:0.75rem;padding:5px 10px;flex-shrink:0';
+    btn.textContent = `Unmortgage ($${cost})`;
+    if (creditor.money < cost) {
+      btn.disabled = true; btn.style.opacity = '0.5';
+    } else {
+      btn.onclick = () => {
+        if (creditor.money < cost) return;
+        creditor.money -= cost;
+        sp.mortgaged = false;
+        updateMortgageDisplay(pid);
+        log(`${creditor.name} unmortgaged ${sp.name} for $${cost}.`, 'good');
+        renderPlayers();
+        btn.disabled = true;
+        btn.textContent = '✓ Done';
+        btn.style.background = '#888';
+      };
+    }
+    row.appendChild(label);
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+
+  // stash bankruptPlayerId so Done button can finish the turn
+  document.getElementById('creditorUnmortgageOverlay').dataset.bankruptId = bankruptPlayerId;
+  document.getElementById('creditorUnmortgageOverlay').style.display = 'flex';
+}
+
+function closeCreditorUnmortgageModal() {
+  const el = document.getElementById('creditorUnmortgageOverlay');
+  const bankruptPlayerId = parseInt(el.dataset.bankruptId);
+  el.style.display = 'none';
+  _finishBankruptcyTurnEnd(bankruptPlayerId);
+}
+
+// 5.4 — End the bankrupt player's turn
+function _finishBankruptcyTurnEnd(bankruptPlayerId) {
+  if (currentPlayer === bankruptPlayerId) {
+    hasRolled = true;
+    setTimeout(() => endTurn(), 700);
+  }
+  updateButtons(); // always refresh — non-current-player bankruptcy can leave stale state
+}
+
+// 5.5 — Winner overlay
+function showWinnerOverlay(winner) {
+  log(`🏆 ${winner.name} WINS THE GAME! 🏆`, 'highlight');
+  document.getElementById('winnerName').textContent = `${winner.token} ${winner.name}`;
+  document.getElementById('winnerOverlay').style.display = 'flex';
+  // Permanently disable Roll and End Turn
+  const rollBtn = document.getElementById('rollBtn');
+  const endBtn  = document.getElementById('endTurnBtn');
+  if (rollBtn) rollBtn.classList.add('btn-disabled');
+  if (endBtn)  endBtn.classList.add('btn-disabled');
+}
+
+// ===== NEW PHASE 4 FUNCTIONS =====
+
+// 4.1 Net worth for Income Tax
+function calcNetWorth(p) {
+  let worth = p.money;
+  p.properties.forEach(pid => {
+    const sp = spaces[pid];
+    if (!sp.mortgaged) worth += Math.floor(sp.price / 2);
+    const h = sp.houses || 0;
+    if (h > 0) worth += (h === 5 ? 5 : h) * Math.floor(sp.houseCost / 2); // hotel = 5 steps
+  });
+  return worth;
+}
+
+// 4.3 Button state management
+function updateButtons() {
+  const rollBtn = document.getElementById('rollBtn');
+  const endBtn = document.getElementById('endTurnBtn');
+  if (!rollBtn || !endBtn) return;
+  const p = players[currentPlayer];
+  const canRoll = !hasRolled && !isAnimating && p && !p.bankrupt;
+  const canEnd  = hasRolled && !isAnimating;
+  rollBtn.classList.toggle('btn-disabled', !canRoll);
+  endBtn.classList.toggle('btn-disabled', !canEnd);
+}
+
+// 4.6 Step-by-step token animation
+function animateTokenMovement(p, oldPos, total, onComplete) {
+  isAnimating = true;
+  let step = 0;
+  function moveStep() {
+    step++;
+    p.position = (oldPos + step) % 40;
+    updateTokensOnBoard();
+    if (step < total) {
+      setTimeout(moveStep, 100);
+    } else {
+      isAnimating = false;
+      onComplete();
+    }
+  }
+  moveStep();
+}
+
+// 4.7 Doubles flash banner
+function showDoublesBanner() {
+  const container = document.getElementById('doublesBannerContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  const banner = document.createElement('div');
+  banner.className = 'doubles-banner';
+  banner.textContent = '🎲 Doubles! Roll again';
+  container.appendChild(banner);
+  setTimeout(() => { banner.remove(); }, 2000);
+}
+
+// 4.8 Floating money label near a board cell
+function showMoneyFlash(spaceId, amount) {
+  const cell = document.getElementById(`cell-${spaceId}`);
+  if (!cell) return;
+  const flash = document.createElement('div');
+  flash.className = 'money-flash';
+  flash.textContent = (amount > 0 ? '+' : '') + '$' + Math.abs(amount);
+  flash.style.color = amount > 0 ? '#4ade80' : '#f87171';
+  document.body.appendChild(flash);
+  const rect = cell.getBoundingClientRect();
+  flash.style.left = (rect.left + rect.width / 2) + 'px';
+  flash.style.top  = (rect.top  + rect.height / 2) + 'px';
+  setTimeout(() => flash.remove(), 1500);
+}
+
+// 4.11 Banner when all purchasable properties are claimed
+function checkAllPropertiesOwned() {
+  const purchasable = spaces.filter(s => s.type === 'property' || s.type === 'railroad' || s.type === 'utility');
+  const banner = document.getElementById('allOwnedBanner');
+  if (banner) banner.style.display = purchasable.every(s => s.owner !== undefined) ? 'block' : 'none';
+}
+
+// 4.12 Mortgage / unmortgage
+function mortgageProperty(id) {
+  const space = spaces[id];
+  const p = players[currentPlayer];
+  if (space.owner !== p.id) return;
+  const groupHasBuildings = space.type === 'property' && space.group &&
+    spaces.filter(s => s.group === space.group && s.type === 'property').some(s => (s.houses || 0) > 0);
+  if (groupHasBuildings) { log('Sell all buildings before mortgaging.', 'bad'); return; }
+  const value = Math.floor(space.price / 2);
+  space.mortgaged = true;
+  p.money += value;
+  log(`${p.name} mortgaged ${space.name} for $${value}.`, 'good');
+  updateMortgageDisplay(id);
+  renderPlayers();
+  closeModal();
+}
+
+function unmortgageProperty(id) {
+  const space = spaces[id];
+  const p = players[currentPlayer];
+  if (space.owner !== p.id) return;
+  const cost = Math.floor(space.price / 2 * 1.1);
+  if (p.money < cost) { log(`Not enough money to unmortgage (need $${cost}).`, 'bad'); return; }
+  space.mortgaged = false;
+  p.money -= cost;
+  log(`${p.name} unmortgaged ${space.name} for $${cost}.`, 'good');
+  updateMortgageDisplay(id);
+  renderPlayers();
+  closeModal();
+}
+
+function updateMortgageDisplay(id) {
+  const overlay = document.getElementById(`mort-${id}`);
+  if (overlay) overlay.style.display = spaces[id].mortgaged ? 'flex' : 'none';
 }
 
 // ===== INIT =====
